@@ -1,71 +1,54 @@
-﻿The Silent Fleet — Suryavolt Power Systems
+# Silent Fleet: from silent telemetry to calls, areas and honest advice
 
-Hackathon submission (Inferworks, 5 hours). We were given 12 months of telemetry from 54 connected home power-backup units in Bengaluru and asked to answer the COO's three questions:
+Hackathon project (Inferworks, 5 hours). Suryavolt Power Systems is a fictional home power-backup company whose connected units have been sending data nobody uses. The COO asked three questions:
 
-Who do we call before they have a bad experience?
-Where do we sell, what do we sell there, and why?
-What do we say when a customer asks "So what should I buy?" — honestly, about their money?
+1. Which customers are about to have a bad experience, so we can call them first?
+2. Where in Bengaluru should we sell, what should we sell there, and why?
+3. What do we say when a customer asks "So what should I buy?" (honest about their money, not ours)?
 
-Suryavolt Power Systems, its staff and its customers are fictional. The raw data is not included in this repository.
+This repo answers all three with rules, statistics and a transparent calculator. It deliberately avoids black-box prediction (see "What we did not do").
 
-What we found
-Question	Answer
-Why do batteries die early?	Daily deep cycling. Cycles per month vs battery health: Spearman rho = -0.92 (n = 25 LFP units). Outage hours (+0.10) and overload events (-0.07) barely matter. Heat is a weak driver (about 1 °C between best and worst batteries).
-Who needs a call?	19 CALL_NOW, 6 SETTINGS_FIX, 5 WIFI_CHECK, 24 healthy or upsell lead (54 units).
-Early warnings	Four batteries were already replaced (SV-0004, 0035, 0037, 0054). Three showed cell imbalance of +13 to +46 mV above the fleet beforehand.
-Why do customers run out of backup?	Hybrids enter outages with low charge (median 20 to 68% in Peenya and Whitefield vs 97 to 99% for UPS). Ran-out rate: 379 of 2,973 hybrid outage events vs 142 of 3,297 UPS events.
-Beeping complaints	Aria Connect 1650 units peak at about 2x their rating.
-"Silent" gaps	5,706 gaps are device_offline (Wi-Fi or module), 71 are area power cuts, 167 unclear. A missing reading is not an outage.
-Is Bengaluru one market?	No. Median outage is 5 minutes in Indiranagar and about 30 in Peenya and Kengeri. Peenya (about 176 outage hours per unit per year) and Whitefield (about 126) are the heavy markets. Area type (Commercial, etc.) does not predict outages.
-What should I buy?	Depends on the household. Buy nothing, a Rs 600 settings audit, or a voltage-matched bundle from the catalogue. See outputs/tables/part4_demo.csv.
+## Key findings
 
-Area numbers are estimates from 3 to 7 units per area, not market-size figures.
+| Question | Finding | Source file |
+|---|---|---|
+| Who to call | 19 CALL_NOW, 6 SETTINGS_FIX, 5 WIFI_CHECK, 23 HEALTHY, 1 UPSELL_LEAD (54 units) | `outputs/tables/all_units_status.csv` |
+| Why batteries age early | Cycles per month vs battery health: Spearman -0.92 (n=25). Outage hours +0.10, overload -0.07. Consistent with daily deep cycling, not outages, driving early wear. | `data/clean/unit_features.csv` |
+| Early warning | 4 batteries were replaced during the year; 3 showed high cell imbalance (+13 to +46 mV above fleet) beforehand | `outputs/tables/` |
+| Hybrids run low | Hybrids enter outages at a median 20 to 68% charge in Peenya and Whitefield, against 97 to 99% for UPS units | `data/clean/outage_events.csv` |
+| Silent units | 5,706 data gaps are Wi-Fi or module problems, not power cuts | `data/clean/gap_events.csv` |
+| Where to sell | Bengaluru is three outage markets: heavy (Peenya, Whitefield), middle (5 areas), light (5 areas). Median outage ranges from 5 to 30 minutes. | `outputs/tables/area_ranking.csv` |
+| What to buy | Sometimes "buy nothing" or a Rs 600 settings audit. Backup options show cost per outage-hour, not an invented payback. | `outputs/tables/part4_demo.csv` |
 
-Method
+Area numbers are estimates: only 3 to 7 units per area.
 
-Rules and statistics are the core. Machine learning is used only as a cross-check, because there are 54 units and no direct failure labels (only four battery swaps, all hybrids).
+## Repository structure
 
-Cleaning (src/clean.py): converted the 12 firmware 1.x units (epoch UTC to IST, SV0020 to SV-0020, °F to °C, battery current sign flipped, error codes 0 to 6 mapped to E00 to E06, others kept as UNKNOWN). Dropped 240 rows dated 2000-01-01 and 7,394 duplicates; nulled sentinel values (SOC 255, temperature -40); flagged 24,397 frozen-SOC rows (9 units) and excluded them from SOC-based features. Result: 5,650,471 rows, 54 units.
-Outages (src/outages.py): outage = grid voltage below 100 V. Gaps in reporting are classified separately and never treated as outages.
-Features (src/features.py): 54 units x 45 features. Units are segmented by device type (home UPS, solar hybrid, grid-tie) and never compared across types.
-Call list (src/part2_risk.py): rules and statistics produce the list. Isolation Forest agrees with the rules (about 4 flags per device type, nearly all in the rules' top 10) and is used as a cross-check only.
-Areas (src/part3_areas.py): backup_score = outage hours per unit per year x median load (kW). K-Means (k = 3) cross-checks the tiers. Bundles are voltage-matched and priced from catalogue.csv.
-Calculator (src/part4_calculator/): deterministic sizing and financial arithmetic, no ML.
-Inverter rated_w >= must-run peak / 0.8; battery usable_kWh x 0.8 >= p90 outage hours x must-run kW.
-Voltage matching; inverter maximum panel size (max_pv_wp) respected.
-Outage coverage is a replay of the area's real outage events, not an average.
-Backup-only options save nothing on the bill, so they show cost per outage-hour covered, not an invented payback.
-Budget is checked against upfront cost; the subsidy is treated as refunded after installation.
-Every price is read from catalogue.csv and asserted.
-Repository layout
-silent-fleet/
-├── README.md
-├── ASSUMPTIONS.md          every rule, count and assumption we made
-├── requirements.txt
-├── src/
-│   ├── clean.py
-│   ├── outages.py
-│   ├── features.py
-│   ├── stage3b.py
-│   ├── stage4a.py
-│   ├── part1_fieldguide.py
-│   ├── part2_risk.py
-│   ├── part3_areas.py
-│   └── part4_calculator/   app.py, tariffs.py, options.py
-├── outputs/
-│   ├── tables/             field_guide.csv, all_units_status.csv, call_list.csv,
-│   │                       watch_list.csv, area_ranking.csv, part4_demo.csv
-│   ├── figures/
-│   └── slides/
-└── data/                   not committed (see below)
-Data
+```
+data/raw/            original files (not committed)
+data/clean/          cleaned telemetry, outage events, gap events, unit features
+src/
+  clean.py           cleaning and 1.x to 2.x conversion
+  outages.py         outage and gap detection
+  features.py        54 units x 45 features
+  stage3b.py, stage4a.py   analysis stages
+  part1_fieldguide.py
+  part2_risk.py
+  part3_areas.py
+  part4_calculator/
+    tariffs.py       tariff and subsidy constants (with sources)
+    options.py       sizing and option evaluation (pure functions)
+    app.py           Streamlit app (four tabs)
+outputs/tables/      field_guide, call_list, all_units_status, area_ranking, part4_demo
+outputs/slides/      the five-slide PDF
+ASSUMPTIONS.md       every assumption and rule, with counts
+```
 
-The raw files (silent_fleet_data.zip) belong to the hackathon organisers and are not committed. To reproduce, unpack them into data/raw/ so that it contains devices.csv, catalogue.csv, data_dictionary.md and telemetry/.
+## How to run
 
-How to run
-bash
+```bash
 pip install -r requirements.txt
-
+# put silent_fleet_data contents in data/raw/ (devices.csv, catalogue.csv, telemetry/)
 python src/clean.py
 python src/outages.py
 python src/features.py
@@ -74,31 +57,54 @@ python src/stage4a.py
 python src/part1_fieldguide.py
 python src/part2_risk.py
 python src/part3_areas.py
-python src/part4_calculator/options.py      # regenerates outputs/tables/part4_demo.csv
+python src/part4_calculator/options.py
+streamlit run src/part4_calculator/app.py
+```
 
-streamlit run src/part4_calculator/app.py   # four tabs: Who to call, Where to go, What to say, Field guide
+Run the scripts from the repo root; paths are relative.
 
-Run all commands from the repository root; paths are relative.
+## Method
 
-Assumptions and sources
+**Part 1, data engineering and field guide.** 54 units (25 home UPS, 25 solar hybrid, 4 grid-tie), 12 areas, 12 months of 5-minute readings. 12 units on the older 1.x gateway exist only as CSVs and were converted: epoch UTC to IST, unit id SV0020 to SV-0020, temperature F to C, battery current sign flipped (2.x: positive = discharging), error numbers 0 to 6 mapped to E00 to E06, anything else kept as UNKNOWN. Cleaning removed 240 rows dated 2000-01-01 and 7,394 duplicates (5,650,471 rows remain). Sentinels (SOC 255, temperature -40) were set to missing: 86 SOC and 113 temperature values. 24,397 frozen-SOC rows (9 units) were flagged and excluded from SOC-based features.
 
-Full list in ASSUMPTIONS.md. The ones that matter most for Part 4:
+**Part 2, call list.** An outage is grid voltage below 100 V (6,628 events). Gaps with no readings are classified as device offline, area power cut or unclear; a missing reading is never treated as an outage. Battery swaps were detected by a cycle-count drop plus a health jump (4 found, post-swap values used). Rules and statistics decide the status of each unit. Isolation Forest is a cross-check only: it flagged 4 units per device type, nearly all inside the rules' top 10. Wording is "consistent with", never "caused by".
 
-BESCOM tariff slabs are NOT verified. The calculator uses placeholder slabs and shows a "TARIFF NOT VERIFIED" banner. Monthly kWh figures come from telemetry and do not depend on the tariff; rupee bills are indicative until tariffs.py is updated with the official table.
-BESCOM true-up of Rs 0.56 per unit from 1 May 2026 (news reports on the KERC order, checked 5 Dec 2026).
-PM Surya Ghar subsidy: Rs 30,000 per kW up to 2 kW, Rs 18,000 for the 3rd kW, capped at Rs 78,000 (PIB, Business Today, 28 Jul 2026). We assume it applies to rooftop panels only and is paid after installation. Not verified for hybrids with batteries.
-Net-metering export credit defaults to 0. Gruha Jyothi is OFF and unverified.
-Monthly bills for units without grid-power readings (SV-0052, SV-0006) are assumed at Rs 900.
-Roof area is 10 sq m per kWp; PV yield 120 kWh per kWp per month.
-Prices come from catalogue.csv only.
-Limitations
-No direct failure labels; four battery swaps, all hybrids.
-Battery health (SOH) exists only for 25 LFP units; lead-acid UPS units have none.
-3 to 7 units per area, so area rankings are directional.
-The link between frozen-SOC runs and swaps is a pattern (3 of 4 units), not proof.
-Fault codes 17 and 33 (three old units) are unknown.
-Readings are 5-minute snapshots, so energy figures (W x 5/60) are approximations.
-The cause of SV-0043's low charge at outage start cannot be determined from telemetry; 17 of 25 hybrids share its settings.
-Stack
+**Part 3, areas.** `backup_score` = outage hours per unit per year x median load (kW). K-Means (k=3) cross-checks the three tiers. Area type (Commercial, Residential) does not predict outages. Bundles are voltage-matched and priced from `catalogue.csv`.
 
-Python, pandas, PyArrow, scikit-learn (Isolation Forest, K-Means), Plotly, Streamlit.
+**Part 4, "So what should I buy?"** Deterministic arithmetic, no ML. Inverter rated_w >= must-run peak / 0.8; battery usable kWh x 0.8 >= p90 outage hours x must-run kW; solar sized by roof (10 sq m per kWp), the inverter's `max_pv_wp` limit and the bill. Outage coverage is a replay of the area's real outage events, not an average. Backup-only options save nothing on the bill, so they show cost per outage-hour covered instead of a payback. Budget is checked against upfront cost.
+
+Demo households: SV-0052 (Indiranagar UPS: buy nothing), SV-0043 (Peenya hybrid: Rs 600 settings audit first), SV-0013 (Kadugodi hybrid: panels fine, battery ageing), SV-0006 (old 1.x UPS in Peenya).
+
+## Assumptions and sources
+
+- Prices come only from `data/raw/catalogue.csv` and are asserted in code.
+- BESCOM FY25 true-up Rs 0.56 per unit from 1 May 2026 (news reports on the KERC order, accessed 5 Dec 2026).
+- PM Surya Ghar subsidy: Rs 30,000 per kW up to 2 kW, Rs 18,000 for the 3rd kW, capped at Rs 78,000 (PIB, Business Today 28 Jul 2026). Assumed paid after installation and to apply to panels only. Verify before quoting.
+- **Tariff slabs are NOT verified.** The calculator shows a "TARIFF NOT VERIFIED" banner. Monthly kWh figures come from telemetry; rupee bills are indicative only.
+- Monthly bills for UPS households (SV-0052, SV-0006) are assumed at Rs 900.
+- Existing battery usable kWh = nominal x 0.8 (lead-acid) or x 1.01 (LFP).
+- Full list: `ASSUMPTIONS.md`.
+
+## What we did not do, and why
+
+- No supervised failure model: only 4 battery swaps, all hybrids, no verified labels.
+- No chemistry comparison: chemistry is confounded with device type.
+- No health analysis for UPS units: health data exists only for the 25 LFP units.
+- No citywide demand claims: 3 to 7 units per area.
+- No heat story: about 1 C separates the best and worst batteries.
+- Codes 17 and 33 are unknown and kept as UNKNOWN.
+- The link between frozen SOC and battery swaps is a pattern (3 of 4 units), not proof.
+- The cause of SV-0043's low starting charge cannot be determined from telemetry.
+
+## Tech stack
+
+Python, pandas, PyArrow, scikit-learn (Isolation Forest, K-Means), SciPy, Plotly, Streamlit.
+
+Suryavolt Power Systems, its staff and its customers are fictional.
+'@ | Set-Content -Path README.md -Encoding utf8
+
+@'
+data/raw/
+*.parquet
+__pycache__/
+.venv/
