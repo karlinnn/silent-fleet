@@ -1,0 +1,19 @@
+column,unit,meaning,why_recorded,healthy_vs_worrying_rule,rule_source,home_ups_p5_p50_p95,solar_hybrid_p5_p50_p95,grid_tie_solar_p5_p50_p95
+grid_voltage_v,V,AC grid input voltage,Detect grid outages (<100V) and sags (100-200V),210-245V normal; <100V outage,data-derived,219.4 / 227.4 / 233.9,220.1 / 227.7 / 234.0,222.8 / 230.0 / 235.5
+grid_power_w,W,Power drawn from (+) or exported to (-) grid,Measure grid import/export and solar self-consumption,0-rated_w; negative = export,general knowledge,116.0 / 241.0 / 570.0,20.0 / 25.0 / 1124.0,-2473.0 / -3.0 / 0.0
+pv_power_w,W,Solar PV array DC/AC power output,Track solar generation and curtailment,0 at night; >0 daytime up to pv_capacity_wp,data-derived,N/A,0.0 / 0.0 / 1203.0,0.0 / 3.0 / 2473.0
+load_power_w,W,AC load power drawn by connected appliances,Size inverters and detect overloads (>rated_w),<= rated_w; >rated_w triggers E01,data-derived,98.0 / 220.0 / 536.0,167.0 / 359.0 / 1383.0,N/A
+battery_voltage_v,V,DC battery bank terminal voltage,Monitor charge state and under/over-voltage,"11.5-14.4V (12V), 23-28.8V (24V), 46-57.6V (48V)",general knowledge,13.5 / 13.5 / 54.0,25.6 / 51.8 / 55.2,N/A
+battery_current_a,A,"Battery current (+ discharging, - charging in 2.x)",Track charge/discharge rates and energy throughput,Within C-rate limits; <0 charging,data-derived,-0.6 / -0.4 / -0.2,-18.5 / 0.0 / 11.9,N/A
+battery_soc_pct,%,Battery State of Charge,"Track reserve capacity, DoD, and ran-out risk",20-100% healthy; <20% deep discharge,data-derived,98.7 / 100.0 / 100.0,15.6 / 45.8 / 100.0,N/A
+battery_soh_pct,%,Battery State of Health (LFP only),Track capacity fade and warranty/swap timing,>=90% healthy; <-0.5%/mo worrying,data-derived,N/A,89.4 / 94.4 / 98.6,N/A
+battery_temp_c,C,Battery temperature,Detect thermal stress accelerating degradation,20-35C normal; >fleet p90 worrying,data-derived,22.4 / 27.4 / 33.0,22.6 / 27.5 / 33.1,N/A
+cell_imbalance_mv,mV,Max cell voltage spread (LFP only),Early indicator of cell degradation/BMS imbalance,<30mV healthy; >50mV worrying,data-derived,N/A,12.0 / 28.0 / 56.0,N/A
+battery_status,cat,"Battery state (charging, discharging, idle)",Segment charge/discharge cycles,Matches grid/PV/load state,general knowledge,top=idle,top=idle,N/A
+fault_code,cat,"Inverter/BMS fault code (E00-E06, UNKNOWN)","Diagnose overloads (E01), ran-out (E03), sags (E05)",None/E00 normal; E01/E03/E04/E05 actionable,data-derived,top=E00,top=E00,top=E00
+cycle_count,count,Cumulative battery charge/discharge cycles,Track battery age and detect swaps (negative jump),Monotonic increasing; drop = swap,data-derived,69.0 / 145.0 / 280.0,64.0 / 332.0 / 534.0,N/A
+1x_schema_format,meta,"1.x CSV uses epoch UTC ts, inverted ibat, F tbat, int err",Legacy firmware,Convert to 2.x IST/C/sign,data-derived,12 units,N/A,N/A
+err_17_33_UNKNOWN,cat,1.x error codes 17 and 33 not in E00-E06,Undocumented 1.x faults,235 rows kept as UNKNOWN,data-derived,235 rows,N/A,N/A
+grid_tie_no_load_bat,meta,grid_tie_solar units report no load or battery telemetry,No battery/backup path,"Expected blanks, not errors",data-derived,N/A,N/A,4 units
+cycle_count_swaps,count,Cumulative cycles; negative jump = battery swap,Track battery age,Drop coincides with SOH jump,data-derived,0 swaps,4 swaps,N/A
+stuck_soc_flag,bool,SOC frozen >288 readings while not idle-at-100%,Sensor/BMS freeze,"24,397 rows excluded from SOC",data-derived,flagged,flagged,N/A

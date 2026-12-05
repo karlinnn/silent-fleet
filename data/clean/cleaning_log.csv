@@ -1,0 +1,7 @@
+rule,rows_affected
+1x_unknown_err_mapped,235
+drop_out_of_range_timestamps,240
+drop_duplicate_device_timestamp,7394
+flag_and_null_invalid_soc,86
+flag_and_null_invalid_temp,113
+flag_stuck_sensors,24397
